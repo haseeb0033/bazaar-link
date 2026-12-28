@@ -4,16 +4,41 @@
 
 A [public workbook import report](https://github.com/happyvertical/smrt/issues/6495) describes six duplicated products when codes appeared on only one sheet. This independent prototype explores that workflow. No issue data was used for training or testing.
 
-## Run the five-row example
+## Preview
 
-From this folder with Python 3.12 and a fresh virtual environment, run
+![Illustrative CLI review queue showing two suggestions and three deferred synthetic rows](assets/review-queue-preview.svg)
+
+This visualization is drawn from the checked-in synthetic [demo.json](demo.json). It is not a screenshot of a graphical dashboard: Bazaar Link is a command-line tool.
+
+## Installation
+
+Prerequisites: Git, Python 3.12, and Internet access for installing the pinned NumPy, SciPy and scikit-learn dependencies. No API key or hosted service is required.
+
+```sh
+git clone https://github.com/haseeb0033/bazaar-link.git
+cd bazaar-link
+python -m venv .venv
+```
+
+Activate the environment with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell. Then:
 
 ```sh
 python -m pip install -r requirements.txt
+```
+
+## Run the five-row example
+
+From the project folder:
+
+```sh
 python link.py catalog.csv incoming.csv
 python -m unittest -v
 python evaluate.py
 ```
+
+To retain the reviewer queue without changing the input files, run `python link.py catalog.csv incoming.csv > review.json` in a terminal.
+
+## Expected output
 
 | Incoming | Outcome | Reason |
 |---|---|---|
@@ -22,6 +47,12 @@ python evaluate.py
 | Hill Gold chawal 5kg | Manual | R10 and R11 tie |
 | Mehran sugar | Manual | Missing size |
 | Neela milk 250ml | Manual | No compatible pack |
+
+One sample JSON row from the checked-in output is:
+
+```json
+{"row":"A","candidates":[["S10",1.0]],"reason":"verify suggestion","suggestion":"S10"}
+```
 
 See [actual CLI output](demo.json). For integration, pass two UTF-8 CSV paths with exact header `id,title` and unique, nonblank IDs. The first file supplies SKU IDs. The second uses temporary row IDs. Standard output is a JSON array in input order. A null suggestion means manual review. Candidate scores measure similarity, not probability. Preserve IDs as strings. Neither file is changed.
 
@@ -47,7 +78,7 @@ The full pipeline recovered 43 of 54 intended matches. The test uses the same vo
 
 ## Boundaries and next steps
 
-Use unique product lists, not transaction lines with repeated SKUs. Dense similarity and assignment limit batches to 2,000 rows per file. Latin letters only. Numeric model codes, Urdu script, promotional bundles and unsupported units require separate review. Unseen words can disappear during vectorization, including meaningful product modifiers. Treat every output as advisory.
+Use unique product lists, not transaction lines with repeated SKUs. Dense similarity and assignment limit batches to 2,000 rows per file. Latin-script product names only. **Pre-screen both input files manually for mixed-script/Urdu-script titles before running**: the current parser extracts ASCII letters and can silently discard an Urdu qualifier (for example, a low-fat modifier appended to otherwise matching Roman Urdu text). Such rows and their catalog counterparts must stay outside automatic suggestions until that limitation is addressed. Numeric model codes, promotional bundles and unsupported units also require separate review. Unseen words can disappear during vectorization, including meaningful product modifiers. Treat every output as advisory.
 
 A practical next step would be a consented pilot comparing reviewer time and false merges against a shop's current process. Custom glossary setup and import adapters could be offered as services after validation. No adoption or sales are claimed.
 
