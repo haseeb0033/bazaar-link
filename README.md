@@ -1,0 +1,54 @@
+# Bazaar Link
+
+**Review supplier listings before importing duplicate products.** A local NLP tool for shops reconciling a SKU catalog with a second product list that lacks shared IDs. It handles common English and Roman Urdu grocery terms, compares physical packs and flags uncertain matches for a person. No inventory writes or network calls.
+
+A [public workbook import report](https://github.com/happyvertical/smrt/issues/6495) describes six duplicated products when codes appeared on only one sheet. This independent prototype explores that workflow. No issue data was used for training or testing.
+
+## Run the five-row example
+
+From this folder with Python 3.12 and a fresh virtual environment, run
+
+```sh
+python -m pip install -r requirements.txt
+python link.py catalog.csv incoming.csv
+python -m unittest -v
+python evaluate.py
+```
+
+| Incoming | Outcome | Reason |
+|---|---|---|
+| Cheeni Mehran 1000gm | Verify S10 | Sugar, 1 kg |
+| Neela doodh 2x500ml | Verify M20 | Two containers, separate from a 1 L bottle |
+| Hill Gold chawal 5kg | Manual | R10 and R11 tie |
+| Mehran sugar | Manual | Missing size |
+| Neela milk 250ml | Manual | No compatible pack |
+
+See [actual CLI output](demo.json). For integration, pass two UTF-8 CSV paths with exact header `id,title` and unique, nonblank IDs. The first file supplies SKU IDs. The second uses temporary row IDs. Standard output is a JSON array in input order. A null suggestion means manual review. Candidate scores measure similarity, not probability. Preserve IDs as strings. Neither file is changed.
+
+## How matching works
+
+1. Normalize Unicode and case, extract one pack expression and map selected Roman Urdu spellings. Preserve container count and standardize grams and millilitres using decimal arithmetic.
+2. Fit two TF-IDF vocabularies to the reference list. Blend character boundary n-grams (65%) with word overlap (35%). Disallow mismatched packs.
+3. Defer scores at or below 0.80 and best-versus-runner-up gaps below 0.12. Solve maximum-weight one-to-one assignment with a private abstention option per row. Suppress second choices and close competition for one SKU even after assignment. This favors caution and can leave feasible matches unused.
+4. Review every proposed link. A missing match does not justify creating a new SKU automatically.
+
+## Reproducible stress check
+
+All names, products and examples are synthetic. Four fictional brand families supply 52 development rows. Six other families supply 78 test rows, including 54 intended matches and 24 unmatched records. Templates overlap by design. Each method uses the same pack restriction. The baseline retrieves the nearest raw title by character TF-IDF independently. The full pipeline adds normalization, word features and assignment safeguards.
+
+Choose each threshold on development rows by maximizing correct suggestions minus four times incorrect suggestions, preferring higher thresholds on ties. This illustrative penalty assumes false merges cost more than manual review. The margin is fixed. See [measured counts](results.jsonl).
+
+| Test method | Cutoff | Correct suggestions | Wrong suggestions | Deferred |
+|---|---:|---:|---:|---:|
+| Character retrieval | 0.90 | 6 | 2 | 70 |
+| Bazaar Link | 0.80 | 43 | 0 | 35 |
+
+The full pipeline recovered 43 of 54 intended matches. The test uses the same vocabulary and perturbations as development. It cannot estimate real-store precision or isolate the contribution of each stage. Eight automated tests cover the demo, collisions, units, invalid records and assignment behavior.
+
+## Boundaries and next steps
+
+Use unique product lists, not transaction lines with repeated SKUs. Dense similarity and assignment limit batches to 2,000 rows per file. Latin letters only. Numeric model codes, Urdu script, promotional bundles and unsupported units require separate review. Unseen words can disappear during vectorization, including meaningful product modifiers. Treat every output as advisory.
+
+A practical next step would be a consented pilot comparing reviewer time and false merges against a shop's current process. Custom glossary setup and import adapters could be offered as services after validation. No adoption or sales are claimed.
+
+Original AI-assisted implementation and synthetic fixtures prepared with OpenAI Codex. MIT license covers project files. Dependencies retain their own licenses.

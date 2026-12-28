@@ -1,0 +1,51 @@
+[
+  {
+    "row": "A",
+    "candidates": [
+      [
+        "S10",
+        1.0
+      ]
+    ],
+    "reason": "verify suggestion",
+    "suggestion": "S10"
+  },
+  {
+    "row": "B",
+    "candidates": [
+      [
+        "M20",
+        1.0
+      ]
+    ],
+    "reason": "verify suggestion",
+    "suggestion": "M20"
+  },
+  {
+    "row": "C",
+    "candidates": [
+      [
+        "R10",
+        1.0
+      ],
+      [
+        "R11",
+        1.0
+      ]
+    ],
+    "reason": "ambiguous",
+    "suggestion": null
+  },
+  {
+    "row": "D",
+    "candidates": [],
+    "reason": "check name or pack",
+    "suggestion": null
+  },
+  {
+    "row": "E",
+    "candidates": [],
+    "reason": "no compatible pack",
+    "suggestion": null
+  }
+]

@@ -1,0 +1,2 @@
+{"method": "baseline", "cutoff": 0.9, "dev": {"correct": 4, "wrong": 0, "deferred": 48, "utility": 4}, "test": {"correct": 6, "wrong": 2, "deferred": 70, "utility": -2}}
+{"method": "pipeline", "cutoff": 0.8, "dev": {"correct": 32, "wrong": 0, "deferred": 20, "utility": 32}, "test": {"correct": 43, "wrong": 0, "deferred": 35, "utility": 43}}
