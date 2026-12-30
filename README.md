@@ -72,14 +72,18 @@ Choose each threshold on development rows by maximizing correct suggestions minu
 | Test method | Cutoff | Correct suggestions | Wrong suggestions | Deferred |
 |---|---:|---:|---:|---:|
 | Character retrieval | 0.90 | 6 | 2 | 70 |
-| Bazaar Link | 0.80 | 43 | 0 | 35 |
+| Bazaar Link | 0.80 | 49 | 0 | 29 |
 
-The full pipeline recovered 43 of 54 intended matches. The test uses the same vocabulary and perturbations as development. It cannot estimate real-store precision or isolate the contribution of each stage. Eight automated tests cover the demo, collisions, units, invalid records and assignment behavior.
+The full pipeline recovered 49 of 54 intended matches. The test uses the same vocabulary and perturbations as development. It cannot estimate real-store precision or isolate the contribution of each stage. Automated tests cover the demo, collisions, units, invalid records and assignment behavior.
 
 ## Boundaries and next steps
 
-Use unique product lists, not transaction lines with repeated SKUs. Dense similarity and assignment limit batches to 2,000 rows per file. Latin-script product names only. **Pre-screen both input files manually for mixed-script/Urdu-script titles before running**: the current parser extracts ASCII letters and can silently discard an Urdu qualifier (for example, a low-fat modifier appended to otherwise matching Roman Urdu text). Such rows and their catalog counterparts must stay outside automatic suggestions until that limitation is addressed. Numeric model codes, promotional bundles and unsupported units also require separate review. Unseen words can disappear during vectorization, including meaningful product modifiers. Treat every output as advisory.
+Use unique product lists, not transaction lines with repeated SKUs. Dense similarity and assignment limit batches to 2,000 rows per file. Latin-script product names only. After NFKC normalization, titles containing non-ASCII letters or combining marks are withheld on either side. The matcher checks UHT, lactose-free and low-fat markers symmetrically. This bounded substring check can over-defer and does not understand every modifier. Numeric model codes, promotional bundles and unsupported units also require separate review. Unseen words can disappear during vectorization, including meaningful product modifiers. Treat every output as advisory.
 
 A practical next step would be a consented pilot comparing reviewer time and false merges against a shop's current process. Custom glossary setup and import adapters could be offered as services after validation. No adoption or sales are claimed.
 
 Original AI-assisted implementation and synthetic fixtures prepared with OpenAI Codex. MIT license covers project files. Dependencies retain their own licenses.
+
+### Qualifier regression checks
+
+On the same 78 synthetic rows the earlier pipeline gave 43 correct, 0 wrong and 35 deferred. The guarded version gave 49, 0 and 29. Excluding incompatible lactose-free candidates removed competition for plain milk. The baseline stayed at 6, 2 and 70. Separately, isolated UHT and Urdu low-fat mismatches previously linked in both directions. Both now defer, as do lactose-free mismatches. Equivalent Roman Urdu and English milk names with 1 L and 1000 ml still link in both directions. These checks do not establish field precision.

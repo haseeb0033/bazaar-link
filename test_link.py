@@ -51,3 +51,18 @@ class Tests(unittest.TestCase):
         result = measure(pipeline, fixture(["Cedarport"]), .8)
         self.assertEqual(sum(result[x] for x in ("correct","wrong","deferred")), 13)
         self.assertGreater(result["correct"], 4)
+
+
+class QualifierTests(unittest.TestCase):
+    def test_bidirectional(self):
+        plain = "Noor Doodh 1L"
+        for suffix in [" UHT", " lactose-free", " کم چکنائی", " \u0301", " low fat"]:
+            for a, b in [(plain, plain+suffix), (plain+suffix, plain)]:
+                with self.subTest(a=a, b=b):
+                    self.assertIsNone(reconcile({"a":a},{"b":b})[0]["suggestion"])
+
+    def test_positive_controls(self):
+        for suffix in ["", " UHT"]:
+            a, b = "Noor milk 1000ml"+suffix, "Noor Doodh 1L"+suffix
+            for left, right in [(a,b),(b,a)]:
+                self.assertEqual(reconcile({"a":left},{"b":right})[0]["suggestion"], "a")

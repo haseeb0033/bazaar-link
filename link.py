@@ -20,7 +20,10 @@ PACK = re.compile(r"(?<![\w.])(?:(\d+)\s*[x×*]\s*)?(\d+(?:\.\d+)?)\s*(kg|gm|g|l
 
 
 def parse(title):
-    text = unicodedata.normalize("NFKC", title).casefold()
+    normalized = unicodedata.normalize("NFKC", title)
+    if any(unicodedata.category(c)[0] in "LM" and not c.isascii() for c in normalized):
+        return "", None
+    text = normalized.casefold()
     hits = list(PACK.finditer(text))
     words = re.findall("[a-z]+", PACK.sub(" ", text))
     name = " ".join(ALIASES.get(w, w) for w in words)
@@ -48,16 +51,25 @@ def assign(scores, floor):
     return linear_sum_assignment(weights, maximize=True)[1]
 
 
+def qualifiers(name):
+    compact = name.replace(" ", "")
+    return tuple(tag in compact for tag in ("uht", "lactosefree", "lowfat"))
+
+
 def reconcile(catalog, incoming, floor=.80, margin=.12):
     keys = list(catalog)
     ref, sizes = zip(*(parse(v) for v in catalog.values()))
     names, packs = zip(*(parse(v) for v in incoming.values()))
     if not any(ref):
-        raise ValueError("No readable catalog names")
+        return [dict(row=k, candidates=[], reason="check catalog", suggestion=None)
+                for k in incoming]
     chars = similarity(ref, names, analyzer="char_wb", ngram_range=(2, 5))
     words = similarity(ref, names, token_pattern=r"(?u)\b\w+\b")
     scores = .65 * chars + .35 * words
     allowed = np.array([[bool(p and p == s) for s in sizes] for p in packs])
+    tags = np.asarray([qualifiers(n) for n in ref])
+    for i, name in enumerate(names):
+        allowed[i] &= (tags == qualifiers(name)).all(axis=1)
     scores[~allowed] = -1
     # Ambiguous rows must not reserve a SKU from a better match.
     ranked = np.argsort(-scores, axis=1, kind="stable")
@@ -70,7 +82,7 @@ def reconcile(catalog, incoming, floor=.80, margin=.12):
         if not packs[i]:
             reason = "check name or pack"
         elif not top:
-            reason = "no compatible pack"
+            reason = "no compatible pack" if packs[i] not in sizes else "check qualifiers"
         elif scores[i, top[0]] <= floor:
             reason = "weak match"
         elif len(top) > 1 and scores[i, top[0]] - scores[i, top[1]] < margin:
