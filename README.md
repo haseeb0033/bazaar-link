@@ -1,5 +1,7 @@
 # Bazaar Link
 
+[Launch the live browser demo](https://haseeb0033.github.io/bazaar-link/) • Original matcher runs in-browser via Pyodide-compatible NumPy/SciPy/scikit-learn (different versions from desktop pins). Browser cap: 100 rows per input. Try the editable synthetic lists and export JSON; all suggestions are advisory, no automatic inventory writes. First load downloads the pinned browser runtime and numerical packages from CDN. Use sanitized inputs only.
+
 **Review supplier listings before importing duplicate products.** A local NLP tool for shops reconciling a SKU catalog with a second product list that lacks shared IDs. It handles common English and Roman Urdu grocery terms, compares physical packs and flags uncertain matches for a person. No inventory writes or network calls.
 
 A [public workbook import report](https://github.com/happyvertical/smrt/issues/6495) describes six duplicated products when codes appeared on only one sheet. This independent prototype explores that workflow. No issue data was used for training or testing.
